@@ -4,6 +4,13 @@
 	let attr = (elt, name, def) => elt.getAttribute(name) || def
 	let dflt = (name, def) => window.fixiCfg?.[name] ?? def
 	let ignore = (elt) => elt.closest("[fx-ignore]")
+	let doSwap = (cfg) => {
+		let {swap, target, text} = cfg
+		if (swap instanceof Function) return swap(cfg)
+		if (/(before|after)(begin|end)/.test(swap)) target.insertAdjacentHTML(swap, text)
+		else if (swap in target) target[swap] = text
+		else if (swap !== "none") throw swap
+	}
 	let init = (elt) => {
 		let options = {}
 		if (elt.__fixi || ignore(elt) || !send(elt, "init", {options})) return
@@ -49,14 +56,7 @@
 				reqs.delete(cfg)
 				send(elt, "finally", {cfg})
 			}
-			let doSwap = () => {
-				let {swap, target, text} = cfg
-				if (swap instanceof Function) return swap(cfg)
-				if (/(before|after)(begin|end)/.test(swap)) target.insertAdjacentHTML(swap, text)
-				else if (swap in target) target[swap] = text
-				else if (swap !== "none") throw swap
-			}
-			await (cfg.transition ? cfg.transition(doSwap).finished : doSwap())
+			await (cfg.transition ? cfg.transition(() => doSwap(cfg)).finished : doSwap(cfg))
 			send(elt, "swapped", {cfg})
 			if (!document.contains(elt)) send(document, "swapped", {cfg})
 		}
