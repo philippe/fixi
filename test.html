@@ -73,10 +73,20 @@
         document.addEventListener("fx:after", (evt) => logEvt(evt))
         document.addEventListener("fx:error", (evt) => console.error(evt.detail.error, evt.target, evt.detail?.cfg || "", evt.detail))
         document.addEventListener("fx:swapped", (evt) => logEvt(evt))
+        // side by side: the top page shows the suite twice, once per lib, in iframes
+        let lib = location.hash === '#original' ? 'fixi.original.js' : 'fixi.js';
         document.addEventListener('DOMContentLoaded', async () => {
+            if (window === top) {
+                document.body.innerHTML = ['', '#original'].map(h =>
+                  `<iframe src="test.html${location.search}${h}" title="${h ? 'fixi.original.js' : 'fixi.js'}"
+                    style="width:50%;height:100vh;border:0;border-right:1px solid gray"></iframe>`).join('');
+                document.body.style.cssText = 'margin:0;display:flex';
+                return;
+            }
+            document.querySelector('h1').append(` — ${lib}`);
             for (let i = 0; i < document.querySelectorAll(".test").length; i++){
                 const testBlock = document.querySelectorAll(".test")[i];
-                testBlock.querySelector("h3").insertAdjacentHTML("beforeend", ` - <a id='test${i}' href="test.html?test${i}">run</a>`)
+                testBlock.querySelector("h3").insertAdjacentHTML("beforeend", ` - <a id='test${i}' href="test.html?test${i}" target="_top">run</a>`)
                 let scriptElt = testBlock.querySelector("script");
                 scriptElt.insertAdjacentHTML("beforebegin", `<b>Code:</b><pre></pre>`)
                 scriptElt.previousElementSibling.innerText = scriptElt.innerText.replaceAll(/^ {8}/gm, '') + "\n";
@@ -105,7 +115,7 @@
         });
 
     </script>
-    <script src="fixi.js"></script>
+    <script>if (window !== top) document.write(`<script src="${lib}"><\/script>`)</script>
     <style>
         .test {
             padding: 8px;
@@ -142,7 +152,7 @@
         <div class="passed-info">Passed: <output></output></div>
         <div class="failed-info">Failed: <output></output></div>
         <a href="javascript:document.body.classList.toggle('hide-passed')">Toggle Passed</a><br/>
-        <a href="test.html">Run All</a>
+        <a href="test.html" target="_top">Run All</a>
     </div>
 </header>
 
